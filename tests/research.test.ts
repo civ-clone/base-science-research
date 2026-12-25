@@ -375,6 +375,31 @@ describe('taking an advance with a captured city', (): void => {
     expect(captorResearch.completed(Wheel)).true;
     expect(captorResearch.completed(Writing)).false;
   });
+
+  it('asks nothing and learns nothing when there is nothing left to take by the time it runs', async (): Promise<void> => {
+    const {
+      captor,
+      captorResearch,
+      city,
+      clientRegistry,
+      offered,
+      owner,
+      ownerResearch,
+      playerResearchRegistry,
+    } = setUpCapture();
+
+    ownerResearch.addAdvance(Fire);
+    captorResearch.addAdvance(Fire);
+
+    await takeAdvance(playerResearchRegistry, clientRegistry)(
+      city,
+      captor,
+      owner
+    );
+
+    expect(offered).to.have.length(0);
+    expect(captorResearch.complete()).to.have.length(1);
+  });
 });
 
 describe('requirementsRulesFor', (): void => {
