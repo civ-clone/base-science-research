@@ -12,8 +12,8 @@ The research wiring, for a ruleset to wrap in its own `Added`, `Action`, `Proces
 - `lib/progress`: `addResearch(…)`, a `ProcessYield` effect adding a city's research to its player's, and
   `updateResearchCost(…)`, a `TurnStart` effect that works out the cost of the advance being researched again.
 - `lib/events`: `emitResearchStarted` (`player:research`) and `emitResearchComplete` (`player:research-complete`).
-- `lib/captured`: `hasAdvanceToTake` and `takeAdvance`, the captor of a city choosing one of the previous owner's
-  advances it lacks (`capture-city.steal-advance`).
+- `lib/captured`: `advancesToTake`, `hasAdvanceToTake` and `takeAdvance`, the captor of a city choosing one of the
+  previous owner's advances it lacks (`capture-city.steal-advance`), and asking nothing when none is left.
 - `lib/requirements`: `requirementsRulesFor(entry)` and `deriveRequirementsRules`, the `Requirements` rule a
   requirement entry ("advance requires advances") is played by.
 
