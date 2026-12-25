@@ -18,6 +18,29 @@ declare global {
 }
 
 /**
+ * The advances the captor could take from `player`: those it knows and the captor doesn't, never a repeatable one, in
+ *  `player`'s order.
+ */
+export const advancesToTake = (
+  capturingPlayer: Player,
+  player: Player,
+  playerResearchRegistry: PlayerResearchRegistry = playerResearchRegistryInstance
+): (typeof Advance)[] => {
+  const capturingPlayerResearch =
+    playerResearchRegistry.getByPlayer(capturingPlayer);
+
+  return playerResearchRegistry
+    .getByPlayer(player)
+    .complete()
+    .map((advance) => advance.sourceClass() as typeof Advance)
+    .filter(
+      (AdvanceType) =>
+        !AdvanceType.repeatable &&
+        !capturingPlayerResearch.completed(AdvanceType)
+    );
+};
+
+/**
  * A city `Captured` criterion: the city's previous owner knows an advance the captor doesn't, and that can't be
  * repeated.
  */
@@ -30,20 +53,12 @@ export const hasAdvanceToTake =
     player: Player
   ) => boolean) =>
   (capturedCity: City, capturingPlayer: Player, player: Player): boolean =>
-    playerResearchRegistry
-      .getByPlayer(player)
-      .complete()
-      .some(
-        (advance) =>
-          !(advance.constructor as typeof Advance).repeatable &&
-          !playerResearchRegistry
-            .getByPlayer(capturingPlayer)
-            .completed(advance.constructor as typeof Advance)
-      );
+    advancesToTake(capturingPlayer, player, playerResearchRegistry).length > 0;
 
 /**
  * A city `Captured` effect: the captor's client chooses one of those advances (`capture-city.steal-advance`), and the
- * captor learns it.
+ * captor learns it. Every rule's criteria are checked before any effect runs, so an earlier effect can leave nothing to
+ * take by now: then nothing is asked or learnt.
  */
 export const takeAdvance =
   (
@@ -59,21 +74,23 @@ export const takeAdvance =
     capturingPlayer: Player,
     player: Player
   ): Promise<void> => {
-    const capturingPlayerResearch =
-      playerResearchRegistry.getByPlayer(capturingPlayer);
-    const available = playerResearchRegistry
-        .getByPlayer(player)
-        .complete()
-        .map((advance) => advance.sourceClass() as typeof Advance)
-        .filter(
-          (AdvanceType) =>
-            !AdvanceType.repeatable &&
-            !capturingPlayerResearch.completed(AdvanceType)
-        ),
-      client = clientRegistry.getByPlayer(capturingPlayer),
-      ChosenAdvance = await client.chooseFromList(
+    const available = advancesToTake(
+      capturingPlayer,
+      player,
+      playerResearchRegistry
+    );
+
+    if (available.length === 0) {
+      return;
+    }
+
+    const ChosenAdvance = await clientRegistry
+      .getByPlayer(capturingPlayer)
+      .chooseFromList(
         new ChoiceMeta(available, 'capture-city.steal-advance', capturedCity)
       );
 
-    capturingPlayerResearch.addAdvance(ChosenAdvance);
+    playerResearchRegistry
+      .getByPlayer(capturingPlayer)
+      .addAdvance(ChosenAdvance);
   };
